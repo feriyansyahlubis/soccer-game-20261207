@@ -82,6 +82,20 @@ export function decidePlayer(state, player, dt, rng) {
   // --- Goalkeeper: hold the line, track the ball, dive at hard shots,
   // and come out to claim a loose ball rolling near the goal. ---
   if (player.role === 'gk') {
+    // With the ball at their feet (a goal kick, or a claimed loose ball),
+    // distribute it to the most open teammate at once. A keeper who never
+    // passed would shuffle along their line with the ball until someone
+    // tackled them in front of their own goal.
+    if (carrier === player) {
+      const target = pickPassTarget(state, player);
+      if (target) {
+        kickBall(ball, player.x, player.y, target.x, target.y, TUNING.passSpeed, 0);
+        ball.lastTouch = player;
+        player.kickCooldown = 0.3;
+        state.stats.passes += 1;
+      }
+      return { x: 0, y: 0, sprint: false };
+    }
     const ballSpeed = Math.hypot(ball.vx, ball.vy);
     const shotComing =
       ball.owner === null &&

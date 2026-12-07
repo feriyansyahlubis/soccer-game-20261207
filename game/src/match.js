@@ -159,19 +159,61 @@ function startMatch(state) {
   state.lastEvent = 'Kick-off! SENJA FC start the match.';
 }
 
+/**
+ * A shot over the bar used to sail into the void beyond the goal, where no
+ * pitch-clamped player could ever reach it — the rest of the match then
+ * played out with a lost ball (proved by a traced scripted shot: the ball
+ * drifted to x=1750, y=-5 and never came back). Recover it at once with a
+ * goal kick: the defending goalkeeper takes the ball at their goal and the
+ * AI distributes it (see decidePlayer), so play resumes immediately.
+ */
+function takeGoalKick(state) {
+  const ball = state.ball;
+  // The goal the ball just missed: the right line is the away goal.
+  const defending = ball.x > PITCH.x + PITCH.w / 2 ? 'away' : 'home';
+  const gk = state.players.find((p) => p.team === defending && p.role === 'gk');
+  const dir = TEAMS[defending].attacks; // home attacks right, so +1 is inward from the left goal
+  const gx = defending === 'home' ? PITCH.x : PITCH.x + PITCH.w;
+  gk.x = gx + dir * 70;
+  gk.y = PITCH.y + PITCH.h / 2;
+  gk.vx = 0;
+  gk.vy = 0;
+  ball.owner = gk;
+  ball.lastTouch = gk;
+  ball.x = gk.x + dir * 20;
+  ball.y = gk.y;
+  ball.z = 0;
+  ball.vx = 0;
+  ball.vy = 0;
+  ball.vz = 0;
+  ball.freeTimer = 0;
+  state.lastEvent = `Off target! Goal kick — ${TEAMS[defending].name} restart from the back.`;
+  pickControlled(state);
+}
+
 function celebrateGoal(state, team) {
   state.phase = 'goal';
   state.phaseTimer = GOAL_CELEBRATION_SECONDS;
   state.score[team] += 1;
   state.stats.goals += 1;
   const scorer = state.ball.lastTouch;
-  const name = scorer ? `${TEAMS[team].name} #${scorer.number}` : TEAMS[team].name;
+  // An own goal: the last touch came from the team that conceded, so
+  // credit the player who actually touched it — under their own team and
+  // marked (OG) — never invent a scorer for the team that benefited.
+  const ownGoal = scorer && scorer.team !== team;
+  const name = scorer
+    ? ownGoal
+      ? `${TEAMS[scorer.team].name} #${scorer.number} (OG)`
+      : `${TEAMS[team].name} #${scorer.number}`
+    : TEAMS[team].name;
   state.scorers.push({ team, name, at: clockText(state) });
   state.goalBanner = `GOAL! ${TEAMS[team].name}`;
   state.crowdExcite = 1;
   state.shake = 9;
   state.concededTeam = team === 'home' ? 'away' : 'home';
-  state.lastEvent = `GOAL — ${name} scores for ${TEAMS[team].name}!`;
+  state.lastEvent = ownGoal
+    ? `Own goal! ${TEAMS[scorer.team].name} #${scorer.number} turns it into their own net.`
+    : `GOAL — ${name} scores for ${TEAMS[team].name}!`;
   // Confetti bursts from both stands above the goal that was scored.
   const gx = team === 'home' ? PITCH.x + PITCH.w : PITCH.x;
   for (let i = 0; i < 90; i++) {
@@ -405,12 +447,25 @@ export function updateMatch(state, dt) {
       celebrateGoal(state, 'away');
       return;
     }
-    if (result === 'miss') playCrowdOoh();
+    if (result === 'miss') {
+      takeGoalKick(state);
+      playCrowdOoh();
+    }
     // Shot-blocking: a fast ball touched last by the other team can be
     // blocked by a body in its path — the goalkeeper's save, or a defender
     // throwing themself at a shot. The ball deflects away, slowed and lifted.
+    // The ball must have travelled 40 px from the kicker first: without
+    // this, the keeper's first pass after winning a tackle was blocked
+    // point-blank by the tackled player still standing on top of them —
+    // and deflected straight into their own net (a traced flood of own
+    // goals by the #1s). A time-based guard was tried first and rejected:
+    // it also made every close-range shot unblockable and doubled scoring
+    // (mean 3.7 to 6.8 goals a match). The distance guard only suppresses
+    // blocks in the kicker's immediate vicinity, so the keeper can still
+    // save a shot from anywhere beyond point-blank range.
     const ballSpeed = Math.hypot(ball.vx, ball.vy);
-    if (ballSpeed > 300 && ball.lastTouch) {
+    const kickerClear = ball.lastTouch && dist(ball.x, ball.y, ball.lastTouch.x, ball.lastTouch.y) > 40;
+    if (kickerClear && ballSpeed > 300 && ball.lastTouch) {
       for (const p of state.players) {
         if (p.kickCooldown > 0) continue;
         if (ball.lastTouch.team === p.team) continue;

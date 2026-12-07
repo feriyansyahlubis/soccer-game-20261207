@@ -40,7 +40,10 @@ export function applyShot(state, name) {
     state.phase = 'play';
     state.clock = 67;
     state.score = { home: 1, away: 0 };
-    state.scorers = [{ team: 'home', name: 'SENJA FC #9', at: '00:41' }];
+    // Scorer numbers must be players who exist: 5-a-side squads wear 1-5.
+    // #4 is the home striker (slot 3); he scored at 00:41, so the same
+    // scorer and minute carry through the action and goal scenes.
+    state.scorers = [{ team: 'home', name: 'SENJA FC #4', at: '00:41' }];
     resetKickoff(state, 'home');
     state.ball.owner = null;
     state.ball.x = cx;
@@ -61,7 +64,7 @@ export function applyShot(state, name) {
     gkHome.facing = 0;
     gkAway.facing = Math.PI;
     state.controlled = state.players.find((p) => p.team === 'home' && p.slot === 3);
-    state.lastEvent = 'Kick-off! SENJA FC lead 1-0 — the derby is alive.';
+    state.lastEvent = 'SENJA FC lead 1-0 — the derby is alive.';
     state.crowdExcite = 0.25;
     return true;
   }
@@ -72,7 +75,7 @@ export function applyShot(state, name) {
     state.phase = 'play';
     state.clock = 83;
     state.score = { home: 1, away: 0 };
-    state.scorers = [{ team: 'home', name: 'SENJA FC #9', at: '00:41' }];
+    state.scorers = [{ team: 'home', name: 'SENJA FC #4', at: '00:41' }];
     resetKickoff(state, 'home');
     const striker = place(state, 'home', 3, PITCH.x + PITCH.w - 340, cy - 60);
     striker.facing = 0;
@@ -97,7 +100,7 @@ export function applyShot(state, name) {
     state.controlled = striker;
     state.shotCharge = 0.9;
     state.shotCharging = true; // show the SHOT POWER bar above the striker
-    state.lastEvent = 'Shot! SENJA #9 strikes at goal.';
+    state.lastEvent = 'Shot! SENJA #4 strikes at goal.';
     state.shake = 0;
     return true;
   }
@@ -109,8 +112,8 @@ export function applyShot(state, name) {
     state.clock = 96;
     state.score = { home: 2, away: 0 };
     state.scorers = [
-      { team: 'home', name: 'SENJA FC #9', at: '00:41' },
-      { team: 'home', name: 'SENJA FC #10', at: '01:36' },
+      { team: 'home', name: 'SENJA FC #4', at: '00:41' },
+      { team: 'home', name: 'SENJA FC #5', at: '01:36' },
     ];
     state.goalBanner = 'GOAL! SENJA FC';
     state.crowdExcite = 1;
@@ -145,7 +148,7 @@ export function applyShot(state, name) {
         vr: (rng() - 0.5) * 9,
       });
     }
-    state.lastEvent = 'GOAL — SENJA FC #10 scores for SENJA FC!';
+    state.lastEvent = 'GOAL — SENJA FC #5 scores for SENJA FC!';
     state.shake = 0;
     return true;
   }
@@ -156,9 +159,9 @@ export function applyShot(state, name) {
     state.clock = 120;
     state.score = { home: 2, away: 1 };
     state.scorers = [
-      { team: 'home', name: 'SENJA FC #9', at: '00:41' },
-      { team: 'away', name: 'BIRU LAUT #7', at: '01:12' },
-      { team: 'home', name: 'SENJA FC #10', at: '01:36' },
+      { team: 'home', name: 'SENJA FC #4', at: '00:41' },
+      { team: 'away', name: 'BIRU LAUT #4', at: '01:12' },
+      { team: 'home', name: 'SENJA FC #5', at: '01:36' },
     ];
     state.stats = { passes: 14, shots: 9, tackles: 6, goals: 3 };
     state.lastEvent = 'Full time — SENJA FC win the Senja Cup!';

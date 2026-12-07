@@ -57,13 +57,14 @@ function drawSkyAndStands(ctx, state) {
   }
   ctx.globalAlpha = 1;
 
-  // A few flags and banners in the stands.
+  // A few flags and banners in the stands. Only the cup banner is drawn:
+  // a second line here ("~ EST. 2026 ~") sat under the crowd dots, its
+  // leading tilde eaten by them, and dissolved into noise at thumbnail
+  // size, so it was removed rather than kept as clutter.
   ctx.font = 'bold 15px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.fillStyle = '#ffd166';
   ctx.fillText('★ SENJA CUP ★', 150, 34);
-  ctx.fillStyle = '#a8dadc';
-  ctx.fillText('~ EST. 2026 ~', VIEW.w - 150, 34);
 }
 
 function drawPitch(ctx) {
